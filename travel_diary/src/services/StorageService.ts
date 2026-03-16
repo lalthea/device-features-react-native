@@ -36,9 +36,6 @@ export async function saveEntry(entry: TravelEntry): Promise<void> {
 }
 
 export async function deleteEntry(id: string): Promise<void> {
-  if (!isValidId(id)) {
-    throw new Error('Invalid ID');
-  }
   try {
     const entries = await getAllEntries();
     const updatedEntries = entries.filter((entry) => entry.id !== id);

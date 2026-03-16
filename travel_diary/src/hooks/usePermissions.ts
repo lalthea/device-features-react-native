@@ -10,7 +10,7 @@ export function usePermissions() {
   const [notificationGranted, setNotificationGranted] = useState<boolean | null>(null);
 
   const requestCamera = async () => {
-    const { status } = await Camera.requestCameraPermissionsAsync() as any;
+    const { status } = await Camera.useCameraPermissions() as any;
     if (status === 'granted') {
       setCameraGranted(true);
     } else {

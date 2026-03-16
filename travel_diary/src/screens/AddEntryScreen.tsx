@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView, ActivityIndicator, Image,} from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView, ActivityIndicator, Image } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { TravelEntry } from '../types';
-import type { NativeStackNavigationProp } from '@react-navigation/native' as any;
-import type { RootStackParamList } from '../types';
-import { useNavigation } from '@react-navigation/native';
 import { CameraView } from 'expo-camera';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { getCurrentAddress } from '../services/LocationService';
 import { saveEntry } from '../services/StorageService';
@@ -15,6 +11,11 @@ import { isValidEntry } from '../utils/validators';
 import { useTheme } from '../context/ThemeContext';
 import { usePermissions } from '../hooks/usePermissions';
 
+type RootStackParamList = {
+  Home: undefined;
+  AddEntry: undefined;
+};
+
 export default function AddEntryScreen() {
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [address, setAddress] = useState('');
@@ -22,7 +23,7 @@ export default function AddEntryScreen() {
   const [isSaving, setIsSaving] = useState(false);
 
   const cameraRef = useRef<CameraView>(null);
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'AddEntry'>>();
+  const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const { cameraGranted, locationGranted } = usePermissions();
 
@@ -71,7 +72,7 @@ export default function AddEntryScreen() {
 
     const entry: TravelEntry = {
       id: Date.now().toString(),
-      photoUri: photoUri,
+      photoUri: photoUri!,
       address,
       createdAt: new Date().toISOString(),
     };
@@ -238,3 +239,4 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
 });
+
