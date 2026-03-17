@@ -1,30 +1,37 @@
 import * as Location from 'expo-location';
 
-export async function getCurrentAddress(): Promise<string> {
+export const getCurrentAddress = async (): Promise<string> => {
   try {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== 'granted') {
-      return 'Location permission denied';
+      return 'Permission denied';
     }
 
-    const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
+    const { coords } = await Location.getCurrentPositionAsync({ 
+      accuracy: Location.Accuracy.High 
     });
 
-    const geoResults = await Location.reverseGeocodeAsync({
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
+    const location = await Location.reverseGeocodeAsync({
+      latitude: coords.latitude,
+      longitude: coords.longitude,
     });
 
-    if (geoResults.length === 0) {
-      return 'Address unavailable';
+    if (location.length > 0) {
+      const loc = location[0];
+      const addressParts = [
+        loc.name,
+        loc.street,
+        loc.city,
+        loc.region,
+        loc.country,
+        loc.postalCode,
+      ].filter(Boolean);
+      return addressParts.join(', ') || 'Unknown location';
     }
-
-    const { street, streetNumber, city, country } = geoResults[0];
-    return `${street} ${streetNumber || ''}, ${city}, ${country}`.trim();
+    return 'Address unavailable';
   } catch (error) {
-    console.error('Location error:', error);
+    console.error('Error getting address:', error);
     return 'Address unavailable';
   }
-}
+};
 

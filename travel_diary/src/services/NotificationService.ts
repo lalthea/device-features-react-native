@@ -1,7 +1,28 @@
 import * as Notifications from 'expo-notifications';
 
-export async function scheduleEntrySavedNotification(address: string): Promise<void> {
+import { Platform } from 'react-native';
+
+export const scheduleEntrySavedNotification = async (address: string): Promise<void> => {
   try {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus !== 'granted') {
+      return;
+    }
+
+if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('travel_diary', {
+        name: 'Travel Diary Notifications',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#FF231F7C',
+      });
+    }
+
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Travel Entry Saved! ✈️',
@@ -10,8 +31,7 @@ export async function scheduleEntrySavedNotification(address: string): Promise<v
       trigger: null,
     });
   } catch (error) {
-    console.error('Notification error:', error);
-    // Silent fail if notifications denied
+    console.error('Error scheduling notification:', error);
   }
-}
+};
 

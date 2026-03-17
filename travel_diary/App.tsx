@@ -1,43 +1,46 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import HomeScreen from './src/screens/HomeScreen';
-import AddEntryScreen from './src/screens/AddEntryScreen';
-import { ThemeProvider } from './src/context/ThemeContext';
-import ThemeToggle from './src/components/ThemeToggle';
-import type { RootStackParamList } from './src/types';
+import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+
+import { ThemeProvider } from './src/context/ThemeContext';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { AddEntryScreen } from './src/screens/AddEntryScreen';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+const Stack = createStackNavigator();
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <NavigationContainer>
-          <Stack.Navigator
-            screenOptions={{
-              headerStyle: { backgroundColor: 'transparent' },
-              headerShadowVisible: false,
-              headerBackTitleVisible: false,
-              headerRight: () => <ThemeToggle />,
-              headerTitleAlign: 'center',
-            }}
-          >
-            <Stack.Screen
-              name="Home"
-              component={HomeScreen}
-              options={{ title: 'Travel Diary' }}
-            />
-            <Stack.Screen
-              name="AddEntry"
-              component={AddEntryScreen}
-              options={{ title: 'New Entry' }}
-            />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <NavigationContainer>
+            <Stack.Navigator
+              initialRouteName="Home"
+              screenOptions={{
+                headerShown: false,
+              }}
+            >
+              <Stack.Screen name="Home" component={HomeScreen} />
+              <Stack.Screen name="AddEntry" component={AddEntryScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+          <StatusBar style="auto" />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

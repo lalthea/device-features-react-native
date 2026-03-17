@@ -1,57 +1,68 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
+interface Theme {
+  background: string;
+  card: string;
+  text: string;
+  accent: string;
+  danger: string;
+}
+
 interface ThemeContextType {
-  isDark: boolean;
+  colors: Theme;
   toggleTheme: () => void;
-  colors: {
-    background: string;
-    text: string;
-    card: string;
-    accent: string;
-  };
+  isDark: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const systemTheme = useColorScheme();
-  const [isDark, setIsDark] = useState(systemTheme === 'dark');
+const lightTheme: Theme = {
+  background: '#F8F4EF',
+  card: '#FFFFFF',
+  text: '#1C1C1E',
+  accent: '#2E86AB',
+  danger: '#FF3B30',
+};
+
+const darkTheme: Theme = {
+  background: '#0E0E12',
+  card: '#1C1C1E',
+  text: '#F2F2F7',
+  accent: '#4FC3F7',
+  danger: '#FF453A',
+};
+
+export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const systemScheme = useColorScheme();
+  const [isDark, setIsDark] = useState<boolean>(systemScheme === 'dark');
 
   useEffect(() => {
-    setIsDark(systemTheme === 'dark');
-  }, [systemTheme]);
+    if (systemScheme) {
+      setIsDark(systemScheme === 'dark');
+    }
+  }, [systemScheme]);
+
+  const colors = isDark ? darkTheme : lightTheme;
 
   const toggleTheme = () => {
-    setIsDark(!isDark);
+    setIsDark((prev) => !prev);
   };
 
-  const colors = isDark
-    ? {
-        background: '#121212',
-        text: '#F0F0F0',
-        card: '#1E1E1E',
-        accent: '#4FC3F7',
-      }
-    : {
-        background: '#FFFFFF',
-        text: '#1A1A1A',
-        card: '#F5F5F5',
-        accent: '#2E86AB',
-      };
+  const value = { colors, toggleTheme, isDark };
 
   return (
-    <ThemeContext.Provider value={{ isDark, toggleTheme, colors }}>
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );
-}
+};
 
-export function useTheme() {
+export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useTheme must be used within ThemeProvider');
   }
   return context;
-}
+};
 

@@ -1,101 +1,87 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Alert } from 'react-native';
-import type { TravelEntry } from '../types';
+import { View, Text, Image, TouchableOpacity, StyleSheet, Alert, Dimensions } from 'react-native';
+import { Entry } from '../types';
 import { useTheme } from '../context/ThemeContext';
 
 interface Props {
-  entry: TravelEntry;
-  onRemove: (id: string) => void;
+  entry: Entry;
+  onDelete: (id: string) => void;
 }
 
-export default function EntryCard({ entry, onRemove }: Props) {
+const { width } = Dimensions.get('window');
+
+export const EntryCard: React.FC<Props> = ({ entry, onDelete }) => {
   const { colors } = useTheme();
 
-  if (typeof entry.photoUri !== 'string' || entry.photoUri.trim() === '') {
-    return (
-      <View style={[styles.card, { backgroundColor: colors.card }]}>
-        <Text style={[styles.placeholder, { color: colors.text }]}>Invalid photo</Text>
-      </View>
-    );
-  }
-
-  const handleRemove = () => {
+  const handleDelete = () => {
     Alert.alert(
       'Delete Entry',
       'Are you sure you want to delete this travel entry?',
       [
         { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => onRemove(entry.id),
-        },
+        { text: 'Delete', style: 'destructive', onPress: () => onDelete(entry.id) },
       ]
     );
   };
 
-  const formattedDate = new Date(entry.createdAt).toLocaleDateString();
+  const date = new Date(entry.createdAt).toLocaleDateString();
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card }]}>
-      <Image source={{ uri: entry.photoUri }} style={styles.image} />
-      <View style={styles.content}>
-        <Text style={[styles.address, { color: colors.text }]} numberOfLines={1}>
+      <Image source={{ uri: entry.photoUri }} style={styles.photo} />
+      <View style={styles.info}>
+        <Text style={[styles.address, { color: colors.text }]} numberOfLines={2}>
           {entry.address}
         </Text>
-        <Text style={[styles.date, { color: colors.text + '80' }]}>
-          {formattedDate}
-        </Text>
+        <Text style={[styles.date, { color: colors.text + '80' }]}>{date}</Text>
       </View>
-      <TouchableOpacity style={[styles.removeButton, { backgroundColor: '#FF4444' }]} onPress={handleRemove}>
-        <Text style={styles.removeText}>Remove</Text>
+      <TouchableOpacity style={[styles.deleteButton, { backgroundColor: colors.danger }]} onPress={handleDelete}>
+        <Text style={styles.deleteText}>Remove</Text>
       </TouchableOpacity>
     </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
   card: {
+    borderRadius: 16,
+    padding: 16,
     marginVertical: 8,
-    marginHorizontal: 16,
-    borderRadius: 12,
-    overflow: 'hidden',
-    elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  image: {
+  photo: {
     width: '100%',
     height: 200,
+    borderRadius: 12,
+    marginBottom: 12,
   },
-  content: {
-    padding: 16,
+  info: {
+    flex: 1,
   },
   address: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     marginBottom: 4,
   },
   date: {
     fontSize: 14,
   },
-  removeButton: {
+  deleteButton: {
+    borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    margin: 16,
-    borderRadius: 8,
+    marginTop: 12,
   },
-  removeText: {
+  deleteText: {
     color: 'white',
     fontWeight: '600',
   },
-  placeholder: {
-    padding: 40,
-    textAlign: 'center',
-    fontSize: 16,
-  },
 });
+
+export default EntryCard;
 

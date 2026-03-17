@@ -1,12 +1,9 @@
-export interface TravelEntry {
+export interface Entry {
   id: string;
   photoUri: string;
   address: string;
   createdAt: string;
 }
 
-export type RootStackParamList = {
-  Home: undefined;
-  AddEntry: undefined;
-};
+
 

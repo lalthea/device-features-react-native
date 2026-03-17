@@ -1,195 +1,219 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView, ActivityIndicator, Image } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import type { TravelEntry } from '../types';
-import { CameraView } from 'expo-camera';
-import * as Location from 'expo-location';
-import { getCurrentAddress } from '../services/LocationService';
+
+import React, { useState, useRef, useCallback } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Alert, ActivityIndicator, Image, Modal } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import type { CameraView as CameraViewRef } from 'expo-camera';
 import { saveEntry } from '../services/StorageService';
+import { getCurrentAddress } from '../services/LocationService';
 import { scheduleEntrySavedNotification } from '../services/NotificationService';
-import { isValidEntry } from '../utils/validators';
+import { Entry } from '../types';
 import { useTheme } from '../context/ThemeContext';
-import { usePermissions } from '../hooks/usePermissions';
 
-type RootStackParamList = {
-  Home: undefined;
-  AddEntry: undefined;
-};
-
-export default function AddEntryScreen() {
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+export const AddEntryScreen: React.FC = () => {
+  const [hasPermission, requestPermission] = useCameraPermissions();
+  const [showCamera, setShowCamera] = useState(false);
+  const [photoUri, setPhotoUri] = useState('');
   const [address, setAddress] = useState('');
-  const [isFetching, setIsFetching] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const cameraRef = useRef<CameraView>(null);
-  const navigation = useNavigation<any>();
+  const [loading, setLoading] = useState(false);
+const cameraRef = useRef<CameraViewRef>(null);
+  const navigation = useNavigation();
   const { colors } = useTheme();
-  const { cameraGranted, locationGranted } = usePermissions();
-
-  const resetState = () => {
-    setPhotoUri(null);
-    setAddress('');
-    setIsFetching(false);
-    setIsSaving(false);
-  };
 
   useFocusEffect(
     React.useCallback(() => {
-      resetState();
+      setPhotoUri('');
+      setAddress('');
+      setLoading(false);
     }, [])
   );
 
   const takePicture = async () => {
-    if (cameraGranted !== true) {
-      Alert.alert('Camera Permission', 'Camera permission is required to take photos. Please grant permission.');
-      return;
-    }
-
-    if (!cameraRef.current) {
-      Alert.alert('Camera Error', 'Camera not ready.');
-      return;
-    }
-
-    try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.5 });
-      setPhotoUri(photo.uri);
-      if (!locationGranted) {
-        setAddress('Location unavailable');
-        return;
+    if (cameraRef.current) {
+      const photo = await cameraRef.current.takePictureAsync({ base64: false, quality: 0.8 });
+      if (photo) {
+        setPhotoUri(photo.uri);
       }
-      setIsFetching(true);
-      const currentAddress = await getCurrentAddress();
-      setAddress(currentAddress);
-      setIsFetching(false);
-    } catch (error) {
-      Alert.alert('Camera Error', 'Failed to take photo. Please try again.');
+      setShowCamera(false);
+      await fetchAddress();
     }
   };
 
-  const handleSave = async () => {
-    if (!photoUri || !address || isSaving) return;
+  const fetchAddress = async () => {
+    setLoading(true);
+    const addr = await getCurrentAddress();
+    setAddress(addr);
+    setLoading(false);
+  };
 
-    const entry: TravelEntry = {
+  const save = async () => {
+    if (!photoUri || !address) return;
+
+    const entry: Entry = {
       id: Date.now().toString(),
-      photoUri: photoUri!,
+      photoUri,
       address,
       createdAt: new Date().toISOString(),
     };
 
-    if (!isValidEntry(entry)) {
-      Alert.alert('Invalid Entry', 'Photo and address are required.');
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      await saveEntry(entry);
-      await scheduleEntrySavedNotification(address);
-      navigation.goBack();
-    } catch (error) {
-      Alert.alert('Save Error', 'Failed to save entry. Please try again.');
-    } finally {
-      setIsSaving(false);
-    }
+    await saveEntry(entry);
+    await scheduleEntrySavedNotification(address);
+    navigation.goBack();
   };
 
-  const hasValidData = !!photoUri && !!address && !isFetching && !isSaving;
+  if (!hasPermission) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+        <TouchableOpacity style={[styles.button, { backgroundColor: colors.accent }]} onPress={requestPermission}>
+          <Text style={styles.buttonText}>Grant Camera Permission</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const isSaveDisabled = !photoUri || !address || loading;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Text style={[styles.backText, { color: colors.accent }]}>Cancel</Text>
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.text }]}>New Entry</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <Text style={[styles.title, { color: colors.text }]}>New Travel Entry</Text>
 
       {photoUri ? (
-        <View style={styles.previewContainer}>
-          <Image source={{ uri: photoUri }} style={styles.previewImage} />
-        </View>
+        <Image source={{ uri: photoUri }} style={styles.preview} />
       ) : (
-        <View style={styles.cameraContainer}>
-          <CameraView 
-            style={styles.camera} 
-            ref={cameraRef}
-            facing="back"
-          />
-          <TouchableOpacity style={styles.captureButton} onPress={takePicture}>
-            <View style={styles.captureInner} />
-          </TouchableOpacity>
-        </View>
+        <View style={styles.placeholder} />
       )}
 
-      <View style={styles.addressContainer}>
-        <Text style={[styles.label, { color: colors.text }]}>Location:</Text>
-        {isFetching ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <Text style={[styles.address, { color: colors.text }]} numberOfLines={2}>
-            {address || 'Fetching address...'}
-          </Text>
-        )}
-      </View>
-
-      <TouchableOpacity
-        style={[
-          styles.saveButton,
-          { backgroundColor: hasValidData ? colors.accent : '#ccc' },
-          !hasValidData && styles.disabledButton,
-        ]}
-        onPress={handleSave}
-        disabled={!hasValidData}
+      <TouchableOpacity 
+        style={[styles.button, { backgroundColor: colors.accent }]} 
+        onPress={() => setShowCamera(true)}
+        disabled={!!photoUri}
       >
-        <Text style={styles.saveText}>
-          {isSaving ? 'Saving...' : 'Save Entry'}
-        </Text>
-        {isSaving && <ActivityIndicator style={styles.saveSpinner} color="white" />}
+        <Text style={styles.buttonText}>{photoUri ? 'Photo Taken' : 'Take Photo'}</Text>
       </TouchableOpacity>
+
+      {address ? (
+        <Text style={[styles.address, { color: colors.text }]}>{address}</Text>
+      ) : photoUri ? (
+        <Text style={[styles.loadingText, { color: colors.text + '80' }]}>Fetching location...</Text>
+      ) : null}
+
+      <TouchableOpacity 
+        style={[
+          styles.saveButton, 
+          { backgroundColor: isSaveDisabled ? colors.card : colors.accent }
+        ]} 
+        onPress={save}
+        disabled={isSaveDisabled}
+      >
+        {loading ? (
+          <ActivityIndicator color="white" />
+        ) : (
+          <Text style={styles.saveButtonText}>Save Entry</Text>
+        )}
+      </TouchableOpacity>
+
+      <Modal visible={showCamera} animationType="slide">
+        <SafeAreaView style={styles.cameraContainer}>
+          <CameraView style={styles.camera} ref={cameraRef} facing="back" />
+          <View style={styles.cameraButtons}>
+            <TouchableOpacity style={styles.cancelButton} onPress={() => setShowCamera(false)}>
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.captureButton} onPress={takePicture}>
+              <View style={styles.captureInner} />
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     padding: 16,
-  },
-  backButton: {
-    padding: 8,
-  },
-  backText: {
-    fontSize: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   title: {
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 24,
+  },
+  preview: {
+    width: 300,
+    height: 300,
+    borderRadius: 16,
+    marginBottom: 16,
   },
   placeholder: {
-    width: 60,
+    width: 300,
+    height: 300,
+    borderRadius: 16,
+    backgroundColor: '#ddd',
+    marginBottom: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  button: {
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    marginBottom: 16,
+  },
+  buttonText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  address: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 24,
+    paddingHorizontal: 16,
+  },
+  loadingText: {
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  saveButton: {
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    minWidth: 200,
+  },
+  saveButtonText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 16,
+    textAlign: 'center',
   },
   cameraContainer: {
     flex: 1,
-    justifyContent: 'center',
+    backgroundColor: '#000',
   },
   camera: {
     flex: 1,
   },
+  cameraButtons: {
+    flexDirection: 'row',
+    padding: 20,
+    justifyContent: 'space-between',
+  },
+  cancelButton: {
+    padding: 12,
+  },
+  cancelText: {
+    color: 'white',
+    fontSize: 18,
+  },
   captureButton: {
-    position: 'absolute',
-    bottom: 40,
-    alignSelf: 'center',
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: 'white',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -197,46 +221,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'white',
-  },
-  previewContainer: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  previewImage: {
-    flex: 1,
-    resizeMode: 'cover',
-  },
-  addressContainer: {
-    padding: 24,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '500',
-    marginBottom: 8,
-  },
-  address: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  saveButton: {
-    margin: 24,
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  saveText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: 'white',
-  },
-  saveSpinner: {
-    marginLeft: 12,
+    backgroundColor: '#000',
   },
 });
 

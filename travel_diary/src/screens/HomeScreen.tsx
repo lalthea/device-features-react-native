@@ -1,45 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  ActivityIndicator,
-  Alert,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-} from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import type { TravelEntry } from '../types';
-// @ts-ignore native-stack types
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../types';
-import EntryCard from '../components/EntryCard';
-import ThemeToggle from '../components/ThemeToggle';
+import { EntryCard } from '../components/EntryCard';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { getAllEntries, deleteEntry } from '../services/StorageService';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Entry } from '../types';
 import { useTheme } from '../context/ThemeContext';
 
-export default function HomeScreen() {
-  const [entries, setEntries] = useState<TravelEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Home'>>();
+export const HomeScreen: React.FC = () => {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const navigation = useNavigation();
   const { colors } = useTheme();
 
   const loadEntries = async () => {
-    try {
-      setLoading(true);
-      const loadedEntries = await getAllEntries();
-      if (!Array.isArray(loadedEntries)) {
-        setEntries([]);
-        return;
-      }
-      setEntries(loadedEntries);
-    } catch (error) {
-      Alert.alert('Error', 'Failed to load entries. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    const loaded = await getAllEntries();
+    setEntries(loaded);
   };
 
   useEffect(() => {
@@ -47,51 +22,41 @@ export default function HomeScreen() {
   }, []);
 
   const handleDelete = async (id: string) => {
-    try {
-      await deleteEntry(id);
-      await loadEntries();
-    } catch (error) {
-      Alert.alert('Error', 'Failed to delete entry.');
-    }
+    await deleteEntry(id);
+    loadEntries();
   };
 
-  const renderItem = ({ item }: { item: TravelEntry }) => (
-    <EntryCard entry={item} onRemove={handleDelete} />
-  );
+  const addEntry = () => {
+    navigation.navigate('AddEntry' as never);
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>Travel Diary</Text>
-        <ThemeToggle />
-      </View>
-      {loading ? (
-        <View style={[styles.center, { backgroundColor: colors.background }]}>
-          <ActivityIndicator size="large" color={colors.accent} />
+        <View style={styles.headerButtons}>
+          <ThemeToggle />
+          <TouchableOpacity style={[styles.addButton, { backgroundColor: colors.accent }]} onPress={addEntry}>
+            <Text style={styles.addButtonText}>+</Text>
+          </TouchableOpacity>
         </View>
-      ) : entries.length === 0 ? (
-        <View style={[styles.center, { backgroundColor: colors.background }]}>
-          <Text style={[styles.emptyText, { color: colors.text + '80' }]}>
-            No entries yet. Tap + to add your first travel memory! ✈️
-          </Text>
+      </View>
+
+      {entries.length === 0 ? (
+        <View style={[styles.emptyContainer, { backgroundColor: colors.card }]}>
+          <Text style={[styles.emptyText, { color: colors.text }]}>No entries yet. ✈️</Text>
         </View>
       ) : (
         <FlatList
           data={entries}
-          renderItem={renderItem}
           keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <EntryCard entry={item} onDelete={handleDelete} />}
           contentContainerStyle={styles.list}
         />
       )}
-      <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.accent }]}
-        onPress={() => navigation.navigate('AddEntry')}
-      >
-        <Text style={styles.fabText}>+</Text>
-      </TouchableOpacity>
     </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -107,38 +72,35 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
   },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 12,
   },
-  emptyText: {
-    fontSize: 16,
-    textAlign: 'center',
-    paddingHorizontal: 32,
-    lineHeight: 24,
-  },
-  list: {
-    paddingBottom: 100,
-  },
-  fab: {
-    position: 'absolute',
-    right: 24,
-    bottom: 32,
+  addButton: {
+    borderRadius: 12,
     width: 56,
     height: 56,
-    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
   },
-  fabText: {
+  addButtonText: {
     color: 'white',
     fontSize: 24,
     fontWeight: 'bold',
   },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 16,
+    margin: 32,
+  },
+  emptyText: {
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  list: {
+    padding: 16,
+  },
 });
+

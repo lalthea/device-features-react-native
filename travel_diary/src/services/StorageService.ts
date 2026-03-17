@@ -1,48 +1,37 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { TravelEntry } from '../types';
-import { isValidEntry } from '../utils/validators';
+import { Entry } from '../types';
 
 const ENTRIES_KEY = 'travel_entries';
 
-export async function getAllEntries(): Promise<TravelEntry[]> {
+export const getAllEntries = async (): Promise<Entry[]> => {
   try {
     const jsonValue = await AsyncStorage.getItem(ENTRIES_KEY);
-    if (jsonValue == null) {
-      return [];
-    }
-    const entries = JSON.parse(jsonValue);
-    if (Array.isArray(entries)) {
-      return entries;
-    }
-    return [];
-  } catch (error) {
-    console.error('Failed to read entries:', error);
+    return jsonValue != null ? JSON.parse(jsonValue) : [];
+  } catch (e) {
+    console.error('Error reading entries:', e);
     return [];
   }
-}
+};
 
-export async function saveEntry(entry: TravelEntry): Promise<void> {
-  if (!isValidEntry(entry)) {
-    throw new Error('Invalid entry: photoUri and address required');
-  }
+export const saveEntry = async (newEntry: Entry): Promise<void> => {
   try {
     const entries = await getAllEntries();
-    const updatedEntries = [...entries, entry];
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updatedEntries));
-  } catch (error) {
-    console.error('Failed to save entry:', error);
-    throw error;
+    const updatedEntries = [newEntry, ...entries];
+    const jsonValue = JSON.stringify(updatedEntries);
+    await AsyncStorage.setItem(ENTRIES_KEY, jsonValue);
+  } catch (e) {
+    console.error('Error saving entry:', e);
   }
-}
+};
 
-export async function deleteEntry(id: string): Promise<void> {
+export const deleteEntry = async (id: string): Promise<void> => {
   try {
     const entries = await getAllEntries();
-    const updatedEntries = entries.filter((entry) => entry.id !== id);
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updatedEntries));
-  } catch (error) {
-    console.error('Failed to delete entry:', error);
-    throw error;
+    const updatedEntries = entries.filter(entry => entry.id !== id);
+    const jsonValue = JSON.stringify(updatedEntries);
+    await AsyncStorage.setItem(ENTRIES_KEY, jsonValue);
+  } catch (e) {
+    console.error('Error deleting entry:', e);
   }
-}
+};
 
