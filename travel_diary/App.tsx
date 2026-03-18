@@ -13,9 +13,10 @@ import { AddEntryScreen } from './src/screens/AddEntryScreen';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
+    shouldShowList: true,
   }),
 });
 
@@ -43,4 +44,3 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
-

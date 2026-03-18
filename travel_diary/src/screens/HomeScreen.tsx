@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { EntryCard } from '../components/EntryCard';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { getAllEntries, deleteEntry } from '../services/StorageService';
@@ -20,6 +21,12 @@ export const HomeScreen: React.FC = () => {
   useEffect(() => {
     loadEntries();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadEntries();
+    }, [])
+  );
 
   const handleDelete = async (id: string) => {
     await deleteEntry(id);

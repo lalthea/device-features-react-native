@@ -71,7 +71,7 @@ const cameraRef = useRef<CameraViewRef>(null);
     );
   }
 
-  const isSaveDisabled = !photoUri || !address || loading;
+const isSaveDisabled = !photoUri || loading;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
