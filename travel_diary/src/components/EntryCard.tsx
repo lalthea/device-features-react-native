@@ -33,8 +33,14 @@ export const EntryCard: React.FC<Props> = ({ entry, onDelete }) => {
         <Text style={[styles.address, { color: colors.text }]} numberOfLines={2}>
           {entry.address}
         </Text>
+        {entry.note && (
+          <Text style={[styles.note, { color: colors.text + '99' }]} numberOfLines={1}>
+            "{entry.note}"
+          </Text>
+        )}
         <Text style={[styles.date, { color: colors.text + '80' }]}>{date}</Text>
       </View>
+
       <TouchableOpacity style={[styles.deleteButton, { backgroundColor: colors.danger }]} onPress={handleDelete}>
         <Text style={styles.deleteText}>Remove</Text>
       </TouchableOpacity>
@@ -59,6 +65,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 12,
   },
+  note: {
+    fontSize: 14,
+    fontStyle: 'italic',
+    marginBottom: 4,
+  },
+
   info: {
     flex: 1,
   },

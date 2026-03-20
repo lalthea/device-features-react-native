@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { EntryCard } from '../components/EntryCard';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { getAllEntries, deleteEntry } from '../services/StorageService';
@@ -19,14 +19,10 @@ export const HomeScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    const interval = setInterval(loadEntries, 1000); // poll every sec for Expo Go AsyncStorage
     loadEntries();
+    return () => clearInterval(interval);
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadEntries();
-    }, [])
-  );
 
   const handleDelete = async (id: string) => {
     await deleteEntry(id);
@@ -38,7 +34,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>Travel Diary</Text>
         <View style={styles.headerButtons}>
@@ -110,4 +106,3 @@ const styles = StyleSheet.create({
     padding: 16,
   },
 });
-

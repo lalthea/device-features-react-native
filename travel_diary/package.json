@@ -6,7 +6,10 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "dev:android": "expo run:android",
+    "dev:ios": "expo run:ios",
+    "dev-client": "expo start --dev-client"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -14,6 +17,7 @@
     "@react-navigation/stack": "^6.4.1",
     "expo": "~54.0.6",
     "expo-camera": "~17.0.10",
+    "expo-device": "~8.0.10",
     "expo-location": "~19.0.8",
     "expo-notifications": "~0.32.16",
     "expo-status-bar": "~3.0.9",

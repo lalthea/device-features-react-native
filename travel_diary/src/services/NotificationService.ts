@@ -1,8 +1,12 @@
 import * as Notifications from 'expo-notifications';
-
 import { Platform } from 'react-native';
 
 export const scheduleEntrySavedNotification = async (address: string): Promise<void> => {
+  if (__DEV__) {
+    console.log('Local notification saved entry at', address);
+    return;
+  }
+
   try {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -14,7 +18,7 @@ export const scheduleEntrySavedNotification = async (address: string): Promise<v
       return;
     }
 
-if (Platform.OS === 'android') {
+    if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('travel_diary', {
         name: 'Travel Diary Notifications',
         importance: Notifications.AndroidImportance.MAX,

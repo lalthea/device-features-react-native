@@ -11,14 +11,17 @@ import { ThemeProvider } from './src/context/ThemeContext';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { AddEntryScreen } from './src/screens/AddEntryScreen';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-    shouldShowList: true,
-  }),
-});
+if (!__DEV__) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowList: true,
+    }),
+  });
+}
+
 
 const Stack = createStackNavigator();
 
@@ -34,9 +37,33 @@ export default function App() {
                 headerShown: false,
               }}
             >
-              <Stack.Screen name="Home" component={HomeScreen} />
-              <Stack.Screen name="AddEntry" component={AddEntryScreen} />
+              <Stack.Screen 
+                name="Home" 
+                component={HomeScreen} 
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen 
+                name="AddEntry" 
+                component={AddEntryScreen} 
+                options={{
+                  headerShown: true,
+                  title: '',
+                  headerStyle: { 
+                    backgroundColor: 'transparent' 
+                  },
+                  headerTintColor: '#2E86AB',
+                  headerTitleStyle: { 
+                    fontWeight: 'bold', 
+                    fontSize: 0 
+                  },
+                  headerBackTitleVisible: false,
+                  headerTransparent: true,
+                }}
+
+
+              />
             </Stack.Navigator>
+
           </NavigationContainer>
           <StatusBar style="auto" />
         </ThemeProvider>
